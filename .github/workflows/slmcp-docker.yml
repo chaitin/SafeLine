@@ -10,6 +10,8 @@ on:
       - "mcp_server/**"
       - ".github/workflows/slmcp-docker.yml"
 
+permissions:
+  contents: read
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
@@ -17,6 +19,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+        with:
+          persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
         with:
