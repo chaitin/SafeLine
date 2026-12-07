@@ -133,6 +133,7 @@ Yes, SafeLine is production-ready.
 - [SafeLine MCP Server](./mcp_server/README.md) for AI-assisted management and control
 - [Ingress-NGINX](./sdk/ingress-nginx/README.md) plugin for protecting Kubernetes ingress traffic
 - [Kong Gateway](./sdk/kong/Readme.md) plugin for protecting APIs and services
+- [urlscan Web Threat Intel MCP](https://mcpstamp.com/free-servers/urlscan-web-threat-intel-mcp/) for free zero-key URL reputation, phishing, and domain threat lookups in AI security workflows
 
 #### 🙋‍♂️ Community
 
