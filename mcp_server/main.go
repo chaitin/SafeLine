@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/chaitin/SafeLine/mcp_server/internal/api"
@@ -178,7 +179,11 @@ func runServer(args []string, stderr io.Writer) error {
 		}
 	}
 
-	addr := fmt.Sprintf("%s:%d", serverConfig.Host, serverConfig.Port)
+	host := strings.TrimSpace(serverConfig.Host)
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = host[1 : len(host)-1]
+	}
+	addr := net.JoinHostPort(host, strconv.Itoa(serverConfig.Port))
 	logger.With("addr", addr).With("endpoint", mcpserver.EndpointPath).Info("starting MCP server")
 	if certFile != "" {
 		return s.StartTLS(addr, certFile, keyFile, middleware...)

@@ -2,9 +2,13 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/chaitin/SafeLine/mcp_server/internal/auth"
@@ -133,6 +137,50 @@ func TestIsLoopbackHost(t *testing.T) {
 		if isLoopbackHost(host) {
 			t.Errorf("isLoopbackHost(%q) = true, want false", host)
 		}
+	}
+}
+
+func TestServerBindsIPv6Loopback(t *testing.T) {
+	listener, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Skipf("IPv6 loopback unavailable: %v", err)
+	}
+	defer listener.Close()
+
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.yaml")
+	contents := `
+server:
+  name: SafeLine MCP
+  version: 1.0.0
+  host: localhost
+  port: 5678
+logger:
+  level: info
+instances:
+  - id: dev152
+    base_url: http://127.0.0.1:9443
+    token_file: instance.token
+`
+	if err := os.WriteFile(configPath, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "instance.token"), []byte("test-token"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv(auth.DisabledEnv, "true")
+	t.Setenv("MCP_TLS_CERT", "")
+	t.Setenv("MCP_TLS_KEY", "")
+	t.Setenv("LISTEN_PORT", strconv.Itoa(listener.Addr().(*net.TCPAddr).Port))
+	for _, host := range []string{"::1", "[::1]"} {
+		t.Run(host, func(t *testing.T) {
+			t.Setenv("LISTEN_ADDRESS", host)
+			err := runServer([]string{"--config", configPath}, &bytes.Buffer{})
+			if !errors.Is(err, syscall.EADDRINUSE) {
+				t.Fatalf("runServer() error = %v, want address in use for %s", err, listener.Addr())
+			}
+		})
 	}
 }
 
